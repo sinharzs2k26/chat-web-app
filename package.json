@@ -1,0 +1,19 @@
+{
+  "name": "chat-web-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently --raw -n \"SERVER,CLIENT\" -c \"cyan,magenta\" \"npm run --prefix server dev\" \"npm run --prefix client dev\"",
+    "dev:server": "npm run --prefix server dev",
+    "dev:client": "npm run --prefix client dev",
+    "build": "npm run build --prefix server && npm run build --prefix client",
+    "start": "concurrently --raw -n \"SERVER,CLIENT\" -c \"cyan,magenta\" \"npm run start --prefix server\" \"npm run start --prefix client\""
+  },
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
