@@ -52,7 +52,11 @@ app.use('/api/conversations', conversationRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/upload', uploadRoutes);
 
-// Health check
+// Health check and root route
+app.get('/', (_req, res) => {
+  res.type('text/plain').send('Server is running');
+});
+
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
