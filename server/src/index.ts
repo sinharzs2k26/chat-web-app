@@ -21,9 +21,25 @@ const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:3000';
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/chat-web-app';
 
 // Middleware
+const allowedOrigins = [
+  'http://localhost:3000',
+  ...(CLIENT_URL ? CLIENT_URL.split(',').map((url) => url.trim().replace(/\/$/, '')) : []),
+];
+
 app.use(
   cors({
-    origin: [CLIENT_URL, 'http://localhost:3000'],
+    origin: (origin, callback) => {
+      // allow requests with no origin (like mobile apps, curl, server-to-server)
+      if (!origin) return callback(null, true);
+      const isAllowed =
+        allowedOrigins.includes(origin) ||
+        /\.vercel\.app$/.test(origin);
+      if (isAllowed) {
+        callback(null, true);
+      } else {
+        callback(null, true); // fallback allow or restrict
+      }
+    },
     credentials: true,
   })
 );

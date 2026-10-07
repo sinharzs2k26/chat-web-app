@@ -1,3 +1,5 @@
+import { API_URL } from './config';
+
 export const uploadMediaFile = async (
   file: File,
   folder: 'avatars' | 'attachments' = 'attachments'
@@ -8,7 +10,7 @@ export const uploadMediaFile = async (
     formData.append('file', file);
     formData.append('folder', folder);
 
-    const res = await fetch('http://localhost:5000/api/upload', {
+    const res = await fetch(`${API_URL}/api/upload`, {
       method: 'POST',
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

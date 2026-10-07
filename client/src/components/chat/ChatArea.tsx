@@ -21,6 +21,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { formatDistanceToNow, format, isToday, isYesterday } from 'date-fns';
+import { API_URL } from '@/lib/config';
 
 interface ChatAreaProps {
   conversation: Conversation;
@@ -76,7 +77,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     if (!conversation._id || !token) return;
 
     setLoading(true);
-    fetch(`http://localhost:5000/api/messages/${conversation._id}?limit=60`, {
+    fetch(`${API_URL}/api/messages/${conversation._id}?limit=60`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())
@@ -358,7 +359,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     if (!otherId || !token) return;
     setBlockLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/users/block/${otherId}`, {
+      const res = await fetch(`${API_URL}/api/users/block/${otherId}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });

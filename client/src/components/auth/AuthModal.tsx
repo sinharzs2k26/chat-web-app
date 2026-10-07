@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { LogIn, UserPlus, MessageSquare, Loader2, Sparkles } from 'lucide-react';
+import { API_URL } from '@/lib/config';
 
 export const AuthModal: React.FC = () => {
   const { login } = useAuth();
@@ -24,7 +25,7 @@ export const AuthModal: React.FC = () => {
         ? { username, password, displayName }
         : { username, password };
 
-      const res = await fetch(`http://localhost:5000${endpoint}`, {
+      const res = await fetch(`${API_URL}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

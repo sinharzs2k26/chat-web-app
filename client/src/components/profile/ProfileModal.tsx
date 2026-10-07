@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { uploadMediaFile } from '@/lib/supabase';
 import { X, Camera, Loader2, Check } from 'lucide-react';
+import { API_URL } from '@/lib/config';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -44,7 +45,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
     setStatusMsg('');
 
     try {
-      const res = await fetch('http://localhost:5000/api/users/profile', {
+      const res = await fetch(`${API_URL}/api/users/profile`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

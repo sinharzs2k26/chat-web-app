@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User } from '@/types';
+import { API_URL } from '@/lib/config';
 
 interface AuthContextType {
   user: User | null;
@@ -28,7 +29,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setToken(savedToken);
         setUser(JSON.parse(savedUser));
         // Verify token with backend
-        fetch('http://localhost:5000/api/auth/me', {
+        fetch(`${API_URL}/api/auth/me`, {
           headers: { Authorization: `Bearer ${savedToken}` },
         })
           .then((res) => {

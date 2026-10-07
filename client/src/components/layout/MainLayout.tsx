@@ -9,6 +9,7 @@ import { ChatArea } from '@/components/chat/ChatArea';
 import { ProfileModal } from '@/components/profile/ProfileModal';
 import { SettingsModal } from '@/components/profile/SettingsModal';
 import { MessageSquare, Sparkles, Zap } from 'lucide-react';
+import { API_URL } from '@/lib/config';
 
 export const MainLayout: React.FC = () => {
   const { user, token } = useAuth();
@@ -26,7 +27,7 @@ export const MainLayout: React.FC = () => {
   useEffect(() => {
     if (!token) return;
 
-    fetch('http://localhost:5000/api/conversations', {
+    fetch(`${API_URL}/api/conversations`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())
@@ -52,7 +53,7 @@ export const MainLayout: React.FC = () => {
       setConversations((prev) => {
         const idx = prev.findIndex((c) => c._id === data.conversationId);
         if (idx === -1) {
-          fetch('http://localhost:5000/api/conversations', {
+          fetch(`${API_URL}/api/conversations`, {
             headers: { Authorization: `Bearer ${token}` },
           })
             .then((res) => res.json())
@@ -113,7 +114,7 @@ export const MainLayout: React.FC = () => {
 
   const handleStartNewChat = async (targetUser: User) => {
     try {
-      const res = await fetch('http://localhost:5000/api/conversations', {
+      const res = await fetch(`${API_URL}/api/conversations`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -138,7 +139,7 @@ export const MainLayout: React.FC = () => {
 
   const handleDeleteConversation = async (convId: string) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/conversations/${convId}`, {
+      const res = await fetch(`${API_URL}/api/conversations/${convId}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,

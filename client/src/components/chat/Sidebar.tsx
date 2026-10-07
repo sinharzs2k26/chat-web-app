@@ -24,6 +24,7 @@ import {
 import { useTheme } from 'next-themes';
 import { format, isToday, isYesterday } from 'date-fns';
 import { sounds } from '@/lib/sounds';
+import { API_URL } from '@/lib/config';
 
 interface SidebarProps {
   conversations: Conversation[];
@@ -80,7 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
     setIsSearching(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/users/search?q=${encodeURIComponent(query)}`, {
+      const res = await fetch(`${API_URL}/api/users/search?q=${encodeURIComponent(query)}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();

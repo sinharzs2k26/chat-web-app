@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { X, KeyRound, AtSign, Trash2, AlertTriangle, Check, Loader2 } from 'lucide-react';
+import { API_URL } from '@/lib/config';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -39,7 +40,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
     setUsernameLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/users/username', {
+      const res = await fetch(`${API_URL}/api/users/username`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -76,7 +77,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
     setPasswordLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/users/password', {
+      const res = await fetch(`${API_URL}/api/users/password`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -107,7 +108,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
     setDeleteLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/users/account', {
+      const res = await fetch(`${API_URL}/api/users/account`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',

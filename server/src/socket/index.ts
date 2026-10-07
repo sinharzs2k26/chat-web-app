@@ -16,9 +16,20 @@ interface AuthenticatedSocket extends Socket {
 const userSockets = new Map<string, Set<string>>();
 
 export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => {
+  const allowedOrigins = [
+    'http://localhost:3000',
+    ...(clientUrl ? clientUrl.split(',').map((u) => u.trim().replace(/\/$/, '')) : []),
+  ];
+
   const io = new Server(httpServer, {
     cors: {
-      origin: [clientUrl, 'http://localhost:3000'],
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const isAllowed =
+          allowedOrigins.includes(origin) ||
+          /\.vercel\.app$/.test(origin);
+        callback(null, isAllowed);
+      },
       methods: ['GET', 'POST', 'PATCH', 'DELETE'],
       credentials: true,
     },
