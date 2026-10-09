@@ -120,6 +120,39 @@ body {
   animation: audioPulse 1.2s ease-in-out infinite;
 }
 
+/* Message bubble animations */
+@keyframes messageSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateY(10px) translateX(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) translateX(0) scale(1);
+  }
+}
+
+@keyframes messageSlideInLeft {
+  from {
+    opacity: 0;
+    transform: translateY(10px) translateX(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) translateX(0) scale(1);
+  }
+}
+
+.animate-message-sent {
+  animation: messageSlideInRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-message-received {
+  animation: messageSlideInLeft 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
 /* Bubble pop animation */
 @keyframes popIn {
   from {

@@ -15,5 +15,9 @@
   ],
   "devDependencies": {
     "concurrently": "^8.2.2"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "mongodb-memory-server": true
   }
 }

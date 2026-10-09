@@ -20,6 +20,7 @@ import { formatFileSize } from '@/lib/utils';
 interface MessageBubbleProps {
   message: Message;
   isMe: boolean;
+  isGroup?: boolean;
   currentUserId: string;
   onEdit: (messageId: string, newContent: string) => void;
   onDelete: (messageId: string) => void;
@@ -31,6 +32,7 @@ const COMMON_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 export const MessageBubble: React.FC<MessageBubbleProps> = ({
   message,
   isMe,
+  isGroup = false,
   currentUserId,
   onEdit,
   onDelete,
@@ -350,11 +352,24 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           }
         }}
         className={`max-w-[78%] sm:max-w-[65%] rounded-2xl px-3.5 py-2 relative shadow-xs transition-all duration-150 cursor-pointer sm:cursor-default ${
+          message.animate
+            ? isMe
+              ? 'animate-message-sent'
+              : 'animate-message-received'
+            : ''
+        } ${
           isMe
             ? 'bg-chat-bubble-user text-primary-foreground rounded-br-xs order-2 shadow-primary/10'
             : 'bg-chat-bubble-other text-card-foreground border border-border/60 rounded-bl-xs shadow-xs'
         } ${mobileActionsActive ? 'ring-2 ring-primary/40' : ''}`}
       >
+        {/* In group chats, show sender display name above incoming bubble */}
+        {isGroup && !isMe && typeof message.senderId === 'object' && (
+          <p className="text-[11px] font-bold text-primary mb-1 select-none truncate">
+            {message.senderId.displayName || message.senderId.username}
+          </p>
+        )}
+
         {renderContent()}
 
         {/* Timestamp & Delivery status */}

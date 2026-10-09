@@ -20,6 +20,8 @@ import {
   UserPlus,
   Trash2,
   AlertTriangle,
+  Users,
+  BellOff,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { format, isToday, isYesterday } from 'date-fns';
@@ -32,6 +34,7 @@ interface SidebarProps {
   onSelectConversation: (conversation: Conversation) => void;
   onOpenProfile: () => void;
   onOpenSettings: () => void;
+  onOpenCreateGroup: () => void;
   onStartNewChat: (user: User) => void;
   onDeleteConversation: (conversationId: string) => void;
   isLoading?: boolean;
@@ -43,6 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectConversation,
   onOpenProfile,
   onOpenSettings,
+  onOpenCreateGroup,
   onStartNewChat,
   onDeleteConversation,
   isLoading = false,
@@ -173,6 +177,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
           </button>
 
+          {/* New Group Chat button */}
+          <button
+            onClick={onOpenCreateGroup}
+            title="New Group Chat"
+            className="p-2 rounded-xl hover:bg-muted hover:text-foreground transition cursor-pointer"
+          >
+            <Users className="w-4 h-4 text-primary" />
+          </button>
+
           {/* Settings gear icon: Dedicated settings (change username, password, delete account) */}
           <button
             onClick={onOpenSettings}
@@ -287,13 +300,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ) : (
           conversations.map((conv) => {
-            const other = getOtherParticipant(conv);
+            const isGroup = !!conv.isGroup;
+            const other = !isGroup ? getOtherParticipant(conv) : undefined;
             const otherId = other?._id || other?.id || '';
             const isBlocked = user?.blockedUsers?.some((id) => (typeof id === 'object' ? (id as any)._id || (id as any).id : id) === otherId);
             const isOnline = !isBlocked && other ? (other.isOnline || onlineUsers.has(otherId)) : false;
             const isSelected = activeConversation?._id === conv._id;
             const currentUserId = user?._id || user?.id || '';
             const unread = conv.unreadCounts?.[currentUserId] || 0;
+            const title = isGroup ? conv.name || 'Group Chat' : other?.displayName || 'User';
 
             return (
               <div
@@ -307,13 +322,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <div className="relative flex-shrink-0">
                   <div className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-tr from-muted to-muted/40 border border-border flex items-center justify-center font-bold text-primary shadow-xs">
-                    {other?.avatarUrl ? (
+                    {isGroup ? (
+                      conv.groupAvatar ? (
+                        <img src={conv.groupAvatar} alt={title} className="w-full h-full object-cover" />
+                      ) : (
+                        <Users className="w-6 h-6 text-primary" />
+                      )
+                    ) : other?.avatarUrl ? (
                       <img src={other.avatarUrl} alt={other.displayName} className="w-full h-full object-cover" />
                     ) : (
                       other?.displayName?.charAt(0).toUpperCase() || '?'
                     )}
                   </div>
-                  {isOnline && (
+                  {!isGroup && isOnline && (
                     <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 rounded-full ring-2 ring-card" />
                   )}
                 </div>
@@ -321,7 +342,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
                     <span className={`font-semibold text-sm truncate ${isSelected ? 'text-primary' : 'text-foreground'}`}>
-                      {other?.displayName || 'User'}
+                      {title}
                     </span>
                     {conv.lastMessage && (
                       <span className={`text-[11px] flex-shrink-0 ${unread > 0 ? 'text-primary font-semibold' : 'text-muted-foreground'}`}>
@@ -335,6 +356,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {renderLastMessageSnippet(conv)}
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
+                      {(conv.mutedBy || []).includes(currentUserId) && (
+                        <BellOff className="w-3.5 h-3.5 text-muted-foreground/70" />
+                      )}
                       {unread > 0 && (
                         <span className="min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold flex items-center justify-center shadow-xs">
                           {unread}

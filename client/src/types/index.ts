@@ -20,6 +20,13 @@ export interface User {
 export interface Conversation {
   _id: string;
   participants: User[];
+  isGroup?: boolean;
+  name?: string;
+  groupAvatar?: string;
+  creatorId?: string | User;
+  adminIds?: (string | User)[];
+  adminId?: string | User;
+  mutedBy?: string[];
   lastMessage?: {
     senderId: string | User;
     content: string;
@@ -47,4 +54,5 @@ export interface Message {
   updatedAt: string;
   tempId?: string;
   pending?: boolean;
+  animate?: boolean;
 }

@@ -6,10 +6,12 @@ import { User } from '../models/User.ts';
 import { Conversation } from '../models/Conversation.ts';
 import { Message } from '../models/Message.ts';
 import type { MediaType } from '../models/Message.ts';
+import { sendPushNotificationToUsers } from '../services/pushService.ts';
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
   username?: string;
+  displayName?: string;
 }
 
 // Map userId -> Set of socket IDs for multiple active sessions/tabs
@@ -46,9 +48,10 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
       }
 
       const secret = process.env.JWT_SECRET || 'default_jwt_secret_dev';
-      const decoded = jwt.verify(token, secret) as { id: string; username: string };
+      const decoded = jwt.verify(token, secret) as { id: string; username: string; displayName?: string };
       socket.userId = decoded.id;
       socket.username = decoded.username;
+      socket.displayName = decoded.displayName;
       next();
     } catch (err) {
       next(new Error('Authentication failed'));
@@ -90,11 +93,19 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
     });
 
     // Handle typing start
-    socket.on('typing:start', ({ conversationId }: { conversationId: string }) => {
+    socket.on('typing:start', async ({ conversationId }: { conversationId: string }) => {
+      let displayName = socket.displayName;
+      if (!displayName) {
+        const uDoc = await User.findById(userId).select('displayName username');
+        displayName = uDoc?.displayName || socket.username || 'Someone';
+        socket.displayName = displayName;
+      }
+
       socket.to(`conversation:${conversationId}`).emit('typing:status', {
         conversationId,
         userId,
         username: socket.username,
+        displayName,
         isTyping: true,
       });
     });
@@ -105,6 +116,7 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
         conversationId,
         userId,
         username: socket.username,
+        displayName: socket.displayName || socket.username,
         isTyping: false,
       });
     });
@@ -136,33 +148,35 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
 
           if (!conversation) return;
 
-          // Check if target user has blocked current user or vice-versa
-          const otherParticipantId = conversation.participants.find(
-            (p) => p.toString() !== userId
-          );
-
-          if (otherParticipantId) {
-            const [currentUserDoc, otherUserDoc] = await Promise.all([
-              User.findById(userObjId),
-              User.findById(otherParticipantId),
-            ]);
-
-            const hasBlocked = currentUserDoc?.blockedUsers?.some(
-              (id) => id.toString() === otherParticipantId.toString()
-            );
-            const isBlockedByOther = otherUserDoc?.blockedUsers?.some(
-              (id) => id.toString() === userId
+          // Check blocking only for 1-on-1 direct conversations
+          if (!conversation.isGroup) {
+            const otherParticipantId = conversation.participants.find(
+              (p) => p.toString() !== userId
             );
 
-            if (hasBlocked || isBlockedByOther) {
-              socket.emit('message:error', {
-                conversationId,
-                tempId,
-                error: hasBlocked
-                  ? 'You have blocked this user. Unblock to send messages.'
-                  : 'You cannot send messages to this user.',
-              });
-              return;
+            if (otherParticipantId) {
+              const [currentUserDoc, otherUserDoc] = await Promise.all([
+                User.findById(userObjId),
+                User.findById(otherParticipantId),
+              ]);
+
+              const hasBlocked = currentUserDoc?.blockedUsers?.some(
+                (id) => id.toString() === otherParticipantId.toString()
+              );
+              const isBlockedByOther = otherUserDoc?.blockedUsers?.some(
+                (id) => id.toString() === userId
+              );
+
+              if (hasBlocked || isBlockedByOther) {
+                socket.emit('message:error', {
+                  conversationId,
+                  tempId,
+                  error: hasBlocked
+                    ? 'You have blocked this user. Unblock to send messages.'
+                    : 'You cannot send messages to this user.',
+                });
+                return;
+              }
             }
           }
 
@@ -219,6 +233,30 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
                 });
               }
             }
+          }
+
+          // Trigger Web Push Notifications for offline/background users
+          // Filter out sender and users who muted this conversation
+          const mutedSet = new Set((conversation.mutedBy || []).map((m) => m.toString()));
+          const recipientIds = conversation.participants
+            .map((p) => p.toString())
+            .filter((pId) => pId !== userId && !mutedSet.has(pId));
+
+          if (recipientIds.length > 0) {
+            const senderName = socket.displayName || socket.username || 'Someone';
+            const notifTitle = conversation.isGroup
+              ? `${conversation.name || 'Group Chat'}`
+              : senderName;
+            const notifBody = conversation.isGroup
+              ? `${senderName}: ${conversation.lastMessage?.content || 'New message'}`
+              : conversation.lastMessage?.content || 'New message';
+
+            sendPushNotificationToUsers(recipientIds, {
+              title: notifTitle,
+              body: notifBody,
+              conversationId,
+              url: `/?conversationId=${conversationId}`,
+            }).catch((err) => console.error('Push error:', err));
           }
         } catch (err) {
           console.error('Error handling message:send:', err);

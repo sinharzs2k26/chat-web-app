@@ -2,6 +2,13 @@ import mongoose, { Document, Schema, Types } from 'mongoose';
 
 export interface IConversation extends Document {
   participants: Types.ObjectId[];
+  isGroup: boolean;
+  name?: string;
+  groupAvatar?: string;
+  creatorId?: Types.ObjectId;
+  adminIds: Types.ObjectId[];
+  adminId?: Types.ObjectId; // backwards compatibility
+  mutedBy: Types.ObjectId[];
   lastMessage?: {
     senderId: Types.ObjectId;
     content: string;
@@ -20,6 +27,39 @@ const ConversationSchema = new Schema<IConversation>(
         type: Schema.Types.ObjectId,
         ref: 'User',
         required: true,
+      },
+    ],
+    isGroup: {
+      type: Boolean,
+      default: false,
+    },
+    name: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    groupAvatar: {
+      type: String,
+      default: '',
+    },
+    creatorId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    adminIds: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
+    adminId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    mutedBy: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: 'User',
       },
     ],
     lastMessage: {
@@ -45,3 +85,4 @@ ConversationSchema.index({ participants: 1 });
 ConversationSchema.index({ updatedAt: -1 });
 
 export const Conversation = mongoose.model<IConversation>('Conversation', ConversationSchema);
+

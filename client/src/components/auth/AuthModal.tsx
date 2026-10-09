@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { LogIn, UserPlus, MessageSquare, Loader2, Sparkles } from 'lucide-react';
+import { LogIn, UserPlus, MessageSquare, Loader2, Sparkles, Eye, EyeOff } from 'lucide-react';
 import { API_URL } from '@/lib/config';
 
 export const AuthModal: React.FC = () => {
@@ -11,6 +11,7 @@ export const AuthModal: React.FC = () => {
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -102,14 +103,25 @@ export const AuthModal: React.FC = () => {
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 ml-1">
               Password
             </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-4 py-2.5 rounded-xl border border-border bg-muted/50 hover:bg-muted/70 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 text-sm transition"
-            />
+            <div className="relative flex items-center">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full pl-4 pr-11 py-2.5 rounded-xl border border-border bg-muted/50 hover:bg-muted/70 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 text-sm transition"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                tabIndex={-1}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 p-1 rounded-lg text-muted-foreground hover:text-foreground transition cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <button

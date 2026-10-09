@@ -9,6 +9,7 @@ import userRoutes from './routes/users.ts';
 import conversationRoutes from './routes/conversations.ts';
 import messageRoutes from './routes/messages.ts';
 import uploadRoutes from './routes/upload.ts';
+import pushRoutes from './routes/push.ts';
 import { setupSocketServer } from './socket/index.ts';
 
 dotenv.config();
@@ -51,6 +52,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/push', pushRoutes);
 
 // Health check and root route
 app.get('/', (_req, res) => {

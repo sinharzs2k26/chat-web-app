@@ -8,8 +8,10 @@ import { Sidebar } from '@/components/chat/Sidebar';
 import { ChatArea } from '@/components/chat/ChatArea';
 import { ProfileModal } from '@/components/profile/ProfileModal';
 import { SettingsModal } from '@/components/profile/SettingsModal';
+import { CreateGroupModal } from '@/components/chat/CreateGroupModal';
 import { MessageSquare, Sparkles, Zap } from 'lucide-react';
 import { API_URL } from '@/lib/config';
+import { registerPushServiceWorker, showInAppNotification } from '@/lib/pushNotifications';
 
 export const MainLayout: React.FC = () => {
   const { user, token } = useAuth();
@@ -19,6 +21,7 @@ export const MainLayout: React.FC = () => {
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const currentUserId = user?._id || user?.id || '';
@@ -26,6 +29,11 @@ export const MainLayout: React.FC = () => {
   // Fetch initial conversations
   useEffect(() => {
     if (!token) return;
+
+    // Register Web Push Service Worker for background notifications
+    registerPushServiceWorker(token).catch((err) =>
+      console.log('Background push registration:', err)
+    );
 
     fetch(`${API_URL}/api/conversations`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -75,6 +83,16 @@ export const MainLayout: React.FC = () => {
             conv.unreadCounts[currentUserId] = 0;
           } else {
             conv.unreadCounts[currentUserId] = data.unreadCount;
+
+            // Trigger foreground notification if document is hidden and conversation not muted
+            const isMuted = (conv.mutedBy || []).includes(currentUserId);
+            if (document.hidden && !isMuted) {
+              const notifTitle = conv.isGroup ? conv.name || 'Group Chat' : data.lastMessage?.senderId?.displayName || 'New Message';
+              showInAppNotification(notifTitle, {
+                body: data.lastMessage?.content || 'New message received',
+                icon: '/favicon.ico',
+              });
+            }
           }
         }
 
@@ -156,6 +174,20 @@ export const MainLayout: React.FC = () => {
     }
   };
 
+  const handleUpdateConversation = (updated: Conversation) => {
+    setActiveConversation(updated);
+    setConversations((prev) =>
+      prev.map((c) => (c._id === updated._id ? { ...c, ...updated } : c))
+    );
+  };
+
+  const handleLeaveGroup = (convId: string) => {
+    setConversations((prev) => prev.filter((c) => c._id !== convId));
+    if (activeConversation?._id === convId) {
+      setActiveConversation(null);
+    }
+  };
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-background">
       {/* Sidebar Panel */}
@@ -170,6 +202,7 @@ export const MainLayout: React.FC = () => {
           onSelectConversation={handleSelectConversation}
           onOpenProfile={() => setIsProfileOpen(true)}
           onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenCreateGroup={() => setIsCreateGroupOpen(true)}
           onStartNewChat={handleStartNewChat}
           onDeleteConversation={handleDeleteConversation}
           isLoading={loading}
@@ -187,6 +220,8 @@ export const MainLayout: React.FC = () => {
             conversation={activeConversation}
             onBackMobile={() => setActiveConversation(null)}
             onDeleteConversation={handleDeleteConversation}
+            onUpdateConversation={handleUpdateConversation}
+            onLeaveGroup={handleLeaveGroup}
           />
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-background chat-pattern select-none">
@@ -234,6 +269,16 @@ export const MainLayout: React.FC = () => {
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+      />
+
+      {/* Create Group Modal */}
+      <CreateGroupModal
+        isOpen={isCreateGroupOpen}
+        onClose={() => setIsCreateGroupOpen(false)}
+        onGroupCreated={(newGroup) => {
+          setConversations((prev) => [newGroup, ...prev]);
+          handleSelectConversation(newGroup);
+        }}
       />
     </div>
   );

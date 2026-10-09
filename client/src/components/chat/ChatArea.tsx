@@ -19,7 +19,12 @@ import {
   ShieldAlert,
   Trash2,
   AlertTriangle,
+  Users,
+  Settings,
+  Bell,
+  BellOff,
 } from 'lucide-react';
+import { GroupSettingsModal } from './GroupSettingsModal';
 import { formatDistanceToNow, format, isToday, isYesterday } from 'date-fns';
 import { API_URL } from '@/lib/config';
 
@@ -27,12 +32,16 @@ interface ChatAreaProps {
   conversation: Conversation;
   onBackMobile: () => void;
   onDeleteConversation: (convId: string) => void;
+  onUpdateConversation?: (updated: Conversation) => void;
+  onLeaveGroup?: (convId: string) => void;
 }
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
   conversation,
   onBackMobile,
   onDeleteConversation,
+  onUpdateConversation,
+  onLeaveGroup,
 }) => {
   const { user, token, updateUser } = useAuth();
   const { socket, onlineUsers } = useSocket();
@@ -41,13 +50,14 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(true);
   const [isTyping, setIsTyping] = useState(false);
-  const [otherUserTyping, setOtherUserTyping] = useState(false);
+  const [typingUsers, setTypingUsers] = useState<Map<string, string>>(new Map());
   const [isUploading, setIsUploading] = useState(false);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showBlockConfirm, setShowBlockConfirm] = useState(false);
   const [blockLoading, setBlockLoading] = useState(false);
   const [showDeleteConvConfirm, setShowDeleteConvConfirm] = useState(false);
+  const [showGroupSettings, setShowGroupSettings] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -61,6 +71,33 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const otherId = otherParticipant?._id || otherParticipant?.id || '';
   const isUserBlockedByMe = user?.blockedUsers?.some((id) => (typeof id === 'object' ? (id as any)._id || (id as any).id : id) === otherId) || false;
   const isOnline = !isUserBlockedByMe && otherParticipant ? (otherParticipant.isOnline || onlineUsers.has(otherId)) : false;
+
+  const [isTogglingMute, setIsTogglingMute] = useState(false);
+  const myUserId = user?._id || user?.id || '';
+  const isConversationMuted = (conversation.mutedBy || []).some(
+    (id) => (typeof id === 'object' ? (id as any)._id || (id as any).id : id) === myUserId
+  );
+
+  const handleToggleMute = async () => {
+    if (isTogglingMute) return;
+    setIsTogglingMute(true);
+    try {
+      const res = await fetch(`${API_URL}/api/conversations/${conversation._id}/mute`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok && data.conversation) {
+        if (onUpdateConversation) {
+          onUpdateConversation(data.conversation);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to toggle mute:', err);
+    } finally {
+      setIsTogglingMute(false);
+    }
+  };
 
   const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
     messagesEndRef.current?.scrollIntoView({ behavior });
@@ -114,16 +151,22 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             : payload.message.senderId) === currentUserId;
 
         if (!isFromMe) {
-          sounds.playReceived();
+          if (!isConversationMuted) {
+            sounds.playReceived();
+          }
         }
 
         setMessages((prev) => {
-          // Check by tempId first
+          // Check by tempId first (optimistic message confirmed by server)
           if (payload.tempId) {
             const tempIdx = prev.findIndex((m) => m.tempId === payload.tempId || m._id === payload.tempId);
             if (tempIdx !== -1) {
               const copy = [...prev];
-              copy[tempIdx] = payload.message;
+              // Keep animate: false so already rendered bubble doesn't re-trigger animation
+              copy[tempIdx] = {
+                ...payload.message,
+                animate: false,
+              };
               return copy;
             }
           }
@@ -131,7 +174,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           const exists = prev.some((m) => m._id === payload.message._id);
           if (exists) return prev;
 
-          return [...prev, payload.message];
+          // New incoming message: flag animate true for single entrance animation
+          return [...prev, { ...payload.message, animate: true }];
         });
 
         setTimeout(() => scrollToBottom('smooth'), 50);
@@ -149,9 +193,28 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       }
     };
 
-    const handleTypingStatus = (data: { conversationId: string; userId: string; isTyping: boolean }) => {
+    const handleTypingStatus = (data: {
+      conversationId: string;
+      userId: string;
+      username?: string;
+      displayName?: string;
+      isTyping: boolean;
+    }) => {
       if (data.conversationId === conversation._id && data.userId !== currentUserId) {
-        setOtherUserTyping(data.isTyping);
+        setTypingUsers((prev) => {
+          const next = new Map(prev);
+          if (data.isTyping) {
+            // Find display name from conversation participants if available, fallback to event data
+            const participant = conversation.participants.find(
+              (p) => (p._id || p.id) === data.userId
+            );
+            const name = participant?.displayName || data.displayName || data.username || 'Someone';
+            next.set(data.userId, name);
+          } else {
+            next.delete(data.userId);
+          }
+          return next;
+        });
       }
     };
 
@@ -260,6 +323,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       reactions: [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      animate: true,
     };
 
     setMessages((prev) => [...prev, optimisticMessage]);
@@ -319,6 +383,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         reactions: [],
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
+        animate: true,
       };
 
       setMessages((prev) => [...prev, optimisticMessage]);
@@ -407,6 +472,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           <MessageBubble
             message={msg}
             isMe={isMe}
+            isGroup={!!conversation.isGroup}
             currentUserId={currentUserId}
             onEdit={handleEditMessage}
             onDelete={handleDeleteMessage}
@@ -431,7 +497,17 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
           <div className="relative flex-shrink-0">
             <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-tr from-primary/30 to-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary shadow-xs">
-              {otherParticipant?.avatarUrl ? (
+              {conversation.isGroup ? (
+                conversation.groupAvatar ? (
+                  <img
+                    src={conversation.groupAvatar}
+                    alt={conversation.name || 'Group'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <Users className="w-5 h-5 text-primary" />
+                )
+              ) : otherParticipant?.avatarUrl ? (
                 <img
                   src={otherParticipant.avatarUrl}
                   alt={otherParticipant.displayName}
@@ -441,18 +517,26 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 otherParticipant?.displayName?.charAt(0).toUpperCase() || '?'
               )}
             </div>
-            {isOnline && (
+            {!conversation.isGroup && isOnline && (
               <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 rounded-full ring-2 ring-card" />
             )}
           </div>
 
           <div className="min-w-0 truncate">
             <h3 className="font-semibold text-sm leading-tight text-foreground truncate">
-              {otherParticipant?.displayName || 'User'}
+              {conversation.isGroup ? conversation.name || 'Group Chat' : otherParticipant?.displayName || 'User'}
             </h3>
             <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-              {otherUserTyping ? (
-                <span className="text-primary font-medium animate-pulse">Typing...</span>
+              {typingUsers.size > 0 ? (
+                <span className="text-primary font-medium animate-pulse">
+                  {conversation.isGroup
+                    ? typingUsers.size === 1
+                      ? `${Array.from(typingUsers.values())[0]} is typing...`
+                      : `${Array.from(typingUsers.values()).slice(0, 2).join(', ')} and ${typingUsers.size - 2 > 0 ? `${typingUsers.size - 2} others` : 'another'} are typing...`
+                    : 'Typing...'}
+                </span>
+              ) : conversation.isGroup ? (
+                <span>{conversation.participants.length} members</span>
               ) : isOnline ? (
                 <span className="text-emerald-500 font-medium">Online</span>
               ) : otherParticipant?.lastSeen ? (
@@ -466,21 +550,48 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           </div>
         </div>
 
-        {/* Action buttons (Block, Delete conversation) */}
+        {/* Action buttons (Mute, Group Settings, Block for 1-on-1, Delete conversation) */}
         <div className="flex items-center gap-1">
-          {/* Block / Unblock Toggle */}
+          {/* Mute / Unmute Toggle for both single and group */}
           <button
-            onClick={() => setShowBlockConfirm(true)}
-            title={isUserBlockedByMe ? 'Unblock user' : 'Block user'}
-            className={`p-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition cursor-pointer ${
-              isUserBlockedByMe
-                ? 'bg-destructive text-destructive-foreground hover:opacity-90'
-                : 'hover:bg-muted text-muted-foreground hover:text-destructive'
+            onClick={handleToggleMute}
+            disabled={isTogglingMute}
+            title={isConversationMuted ? 'Unmute notifications' : 'Mute notifications'}
+            className={`p-2 rounded-xl transition cursor-pointer ${
+              isConversationMuted
+                ? 'text-amber-500 bg-amber-500/10 hover:bg-amber-500/20'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
-            <Ban className="w-4 h-4" />
-            <span className="hidden sm:inline">{isUserBlockedByMe ? 'Blocked' : 'Block'}</span>
+            {isConversationMuted ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
           </button>
+
+          {/* Group Settings Button for group chat */}
+          {conversation.isGroup && (
+            <button
+              onClick={() => setShowGroupSettings(true)}
+              title="Group Settings & Members"
+              className="p-2 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
+            >
+              <Settings className="w-4 h-4 text-primary" />
+            </button>
+          )}
+
+          {/* Block / Unblock Toggle only for 1-on-1 */}
+          {!conversation.isGroup && (
+            <button
+              onClick={() => setShowBlockConfirm(true)}
+              title={isUserBlockedByMe ? 'Unblock user' : 'Block user'}
+              className={`p-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition cursor-pointer ${
+                isUserBlockedByMe
+                  ? 'bg-destructive text-destructive-foreground hover:opacity-90'
+                  : 'hover:bg-muted text-muted-foreground hover:text-destructive'
+              }`}
+            >
+              <Ban className="w-4 h-4" />
+              <span className="hidden sm:inline">{isUserBlockedByMe ? 'Blocked' : 'Block'}</span>
+            </button>
+          )}
 
           {/* Delete entire conversation button */}
           <button
@@ -539,15 +650,19 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       )}
 
       {/* Typing indicator toast */}
-      {otherUserTyping && (
+      {typingUsers.size > 0 && (
         <div className="px-6 py-1.5 text-xs text-muted-foreground flex items-center gap-2 bg-card/70 border-t border-border/40 backdrop-blur-xs">
           <div className="flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:0ms]" />
             <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:150ms]" />
             <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:300ms]" />
           </div>
-          <span className="font-medium text-foreground">{otherParticipant?.displayName}</span>
-          <span className="italic">is typing...</span>
+          <span className="font-medium text-foreground truncate max-w-xs">
+            {Array.from(typingUsers.values()).join(', ')}
+          </span>
+          <span className="italic">
+            {typingUsers.size === 1 ? 'is typing...' : 'are typing...'}
+          </span>
         </div>
       )}
 
@@ -601,6 +716,22 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             </button>
           </form>
         </div>
+      )}
+
+      {/* Group Settings Modal */}
+      {conversation.isGroup && showGroupSettings && (
+        <GroupSettingsModal
+          isOpen={showGroupSettings}
+          conversation={conversation}
+          onClose={() => setShowGroupSettings(false)}
+          onUpdateConversation={(updated) => {
+            if (onUpdateConversation) onUpdateConversation(updated);
+          }}
+          onLeaveGroup={(convId) => {
+            setShowGroupSettings(false);
+            if (onLeaveGroup) onLeaveGroup(convId);
+          }}
+        />
       )}
 
       {/* Delete Conversation Confirmation Modal */}
