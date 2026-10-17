@@ -197,14 +197,7 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
             reactions: [],
           });
 
-          const populatedMessage = await Message.findById(message._id)
-            .populate('senderId', 'username displayName avatarUrl')
-            .populate({
-              path: 'replyTo',
-              select: 'content mediaType fileName isDeleted senderId',
-              populate: { path: 'senderId', select: 'username displayName' },
-            })
-            .lean();
+          const populatedMessage = await message.populate('senderId', 'username displayName avatarUrl');
 
           // Update conversation lastMessage
           conversation.lastMessage = {
@@ -227,7 +220,7 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
 
           // Emit to room
           io.to(`conversation:${conversationId}`).emit('message:new', {
-            message: populatedMessage || message,
+            message: populatedMessage,
             tempId,
           });
 

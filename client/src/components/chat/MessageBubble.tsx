@@ -23,11 +23,13 @@ interface MessageBubbleProps {
   message: Message;
   isMe: boolean;
   isGroup?: boolean;
+  isHighlighted?: boolean;
   currentUserId: string;
   onEdit: (messageId: string, newContent: string) => void;
   onDelete: (messageId: string) => void;
   onReact: (messageId: string, emoji: string) => void;
   onReply: (message: Message) => void;
+  onJumpToMessage?: (messageId: string) => void;
   onOpenMediaModal: (url: string, fileName?: string) => void;
 }
 
@@ -37,11 +39,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   message,
   isMe,
   isGroup = false,
+  isHighlighted = false,
   currentUserId,
   onEdit,
   onDelete,
   onReact,
   onReply,
+  onJumpToMessage,
   onOpenMediaModal,
 }) => {
   const [showMenu, setShowMenu] = useState(false);
@@ -224,10 +228,17 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         {/* Reply snippet if message is replying to another message */}
         {message.replyTo && (
           <div
-            className={`p-2 rounded-xl text-xs border-l-3 select-none mb-1.5 ${
+            onClick={(e) => {
+              e.stopPropagation();
+              if (message.replyTo?._id && onJumpToMessage) {
+                onJumpToMessage(message.replyTo._id);
+              }
+            }}
+            title="Jump to message"
+            className={`p-2 rounded-xl text-xs border-l-3 select-none mb-1.5 cursor-pointer transition hover:opacity-90 active:scale-[0.99] ${
               isMe
-                ? 'bg-black/15 border-white text-white'
-                : 'bg-muted/80 border-primary text-foreground'
+                ? 'bg-black/15 border-white text-white hover:bg-black/25'
+                : 'bg-muted/80 border-primary text-foreground hover:bg-muted'
             }`}
           >
             <p className="font-bold text-[11px] text-primary truncate flex items-center gap-1">
@@ -351,6 +362,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   return (
     <div
+      id={message._id ? `msg-${message._id}` : undefined}
       className={`group flex items-end gap-1.5 mb-2 relative ${
         isMe ? 'justify-end' : 'justify-start'
       }`}
@@ -503,6 +515,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           transition: touchStartX === null ? 'transform 0.18s ease-out' : undefined,
         }}
         className={`max-w-[85%] sm:max-w-[70%] rounded-2xl px-3.5 py-2 relative shadow-xs duration-150 cursor-pointer sm:cursor-default ${
+          isHighlighted ? 'animate-message-highlight ring-2 ring-primary' : ''
+        } ${
           message.animate
             ? isMe
               ? 'animate-message-sent'

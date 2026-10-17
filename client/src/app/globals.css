@@ -167,3 +167,27 @@ body {
 .animate-pop-in {
   animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Highlight message animation for jump-to-reply */
+@keyframes highlightFlash {
+  0% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0);
+    filter: brightness(1);
+  }
+  25% {
+    box-shadow: 0 0 0 4px hsl(var(--primary) / 0.65);
+    filter: brightness(1.2);
+  }
+  60% {
+    box-shadow: 0 0 0 4px hsl(var(--primary) / 0.65);
+    filter: brightness(1.15);
+  }
+  100% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0);
+    filter: brightness(1);
+  }
+}
+
+.animate-message-highlight {
+  animation: highlightFlash 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

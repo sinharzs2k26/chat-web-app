@@ -62,6 +62,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const [showDeleteConvConfirm, setShowDeleteConvConfirm] = useState(false);
   const [showGroupSettings, setShowGroupSettings] = useState(false);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
   const [mediaModalSrc, setMediaModalSrc] = useState<{ url: string; fileName?: string } | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -69,6 +70,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<any>(null);
+  const highlightTimeoutRef = useRef<any>(null);
 
   const currentUserId = user?._id || user?.id || '';
   const otherParticipant = conversation.participants.find(
@@ -171,7 +173,6 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               // Keep animate: false so already rendered bubble doesn't re-trigger animation
               copy[tempIdx] = {
                 ...payload.message,
-                replyTo: payload.message.replyTo || prev[tempIdx].replyTo,
                 animate: false,
               };
               return copy;
@@ -284,6 +285,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       socket.off('message:deleted', handleMessageDeleted);
       socket.off('message:reacted', handleMessageReacted);
       socket.off('message:read_receipt', handleReadReceipt);
+      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
     };
   }, [socket, conversation._id, currentUserId]);
 
@@ -447,6 +449,19 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     socket.emit('message:delete', { messageId });
   };
 
+  const handleJumpToMessage = (targetMessageId: string) => {
+    if (!targetMessageId) return;
+    const targetElement = document.getElementById(`msg-${targetMessageId}`);
+    if (targetElement) {
+      targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setHighlightedMessageId(targetMessageId);
+      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+      highlightTimeoutRef.current = setTimeout(() => {
+        setHighlightedMessageId(null);
+      }, 1600);
+    }
+  };
+
   const handleReactMessage = (messageId: string, emoji: string) => {
     if (!socket) return;
     socket.emit('message:react', { messageId, emoji });
@@ -505,6 +520,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             message={msg}
             isMe={isMe}
             isGroup={!!conversation.isGroup}
+            isHighlighted={highlightedMessageId === msg._id}
             currentUserId={currentUserId}
             onEdit={handleEditMessage}
             onDelete={handleDeleteMessage}
@@ -513,6 +529,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               setReplyingTo(replyMsg);
               setTimeout(() => textInputRef.current?.focus(), 50);
             }}
+            onJumpToMessage={handleJumpToMessage}
             onOpenMediaModal={(url, fileName) => {
               setMediaModalSrc({ url, fileName });
             }}
