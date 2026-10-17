@@ -1,6 +1,5 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import { User } from '../models/User.ts';
 import { Message } from '../models/Message.ts';
 import { Conversation } from '../models/Conversation.ts';
 import { authenticate } from '../middleware/auth.ts';

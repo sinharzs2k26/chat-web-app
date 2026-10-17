@@ -182,13 +182,6 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
           }
 
           // Persist message
-          const cleanReplyToId =
-            typeof replyToId === 'string' && replyToId.trim() ? replyToId.trim() : null;
-          const validReplyToObjId =
-            cleanReplyToId && mongoose.Types.ObjectId.isValid(cleanReplyToId)
-              ? new mongoose.Types.ObjectId(cleanReplyToId)
-              : null;
-
           const message = await Message.create({
             conversationId: convObjId,
             senderId: userObjId,
@@ -196,7 +189,10 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
             mediaType,
             fileName: fileName || null,
             fileSize: fileSize || null,
-            replyTo: validReplyToObjId,
+            replyTo:
+              replyToId && mongoose.Types.ObjectId.isValid(replyToId)
+                ? new mongoose.Types.ObjectId(replyToId)
+                : null,
             readBy: [userObjId],
             reactions: [],
           });
@@ -206,7 +202,7 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
             .populate({
               path: 'replyTo',
               select: 'content mediaType fileName isDeleted senderId',
-              populate: { path: 'senderId', select: 'username displayName avatarUrl' },
+              populate: { path: 'senderId', select: 'username displayName' },
             })
             .lean();
 

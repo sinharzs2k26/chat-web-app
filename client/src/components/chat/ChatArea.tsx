@@ -150,7 +150,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     if (!socket) return;
 
     const handleNewMessage = (payload: { message: Message; tempId?: string }) => {
-      if (String(payload.message.conversationId) === String(conversation._id)) {
+      if (payload.message.conversationId === conversation._id) {
         const isFromMe =
           (typeof payload.message.senderId === 'object'
             ? payload.message.senderId._id || payload.message.senderId.id

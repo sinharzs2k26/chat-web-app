@@ -222,27 +222,21 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     return (
       <div className="space-y-1.5">
         {/* Reply snippet if message is replying to another message */}
-        {message.replyTo && typeof message.replyTo === 'object' && (
+        {message.replyTo && (
           <div
             className={`p-2 rounded-xl text-xs border-l-3 select-none mb-1.5 ${
               isMe
-                ? 'bg-black/20 border-white text-white'
+                ? 'bg-black/15 border-white text-white'
                 : 'bg-muted/80 border-primary text-foreground'
             }`}
           >
-            <p
-              className={`font-bold text-[11px] truncate flex items-center gap-1 ${
-                isMe ? 'text-white font-semibold' : 'text-primary'
-              }`}
-            >
-              <CornerUpLeft className="w-3 h-3 inline shrink-0" />
-              <span>
-                {typeof message.replyTo.senderId === 'object' && message.replyTo.senderId !== null
-                  ? message.replyTo.senderId.displayName || message.replyTo.senderId.username
-                  : 'Someone'}
-              </span>
+            <p className="font-bold text-[11px] text-primary truncate flex items-center gap-1">
+              <CornerUpLeft className="w-3 h-3 inline" />
+              {typeof message.replyTo.senderId === 'object'
+                ? message.replyTo.senderId.displayName || message.replyTo.senderId.username
+                : 'Someone'}
             </p>
-            <p className="line-clamp-2 text-[11px] opacity-90 mt-0.5">
+            <p className="line-clamp-2 text-[11px] opacity-85 mt-0.5">
               {message.replyTo.isDeleted
                 ? 'Message was deleted'
                 : message.replyTo.mediaType !== 'text'
