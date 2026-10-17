@@ -48,6 +48,14 @@ export interface Message {
   fileSize?: number;
   isEdited: boolean;
   isDeleted: boolean;
+  replyTo?: {
+    _id: string;
+    content: string;
+    mediaType: MediaType;
+    fileName?: string;
+    isDeleted?: boolean;
+    senderId?: User | string;
+  } | null;
   readBy: string[];
   reactions?: Reaction[];
   createdAt: string;

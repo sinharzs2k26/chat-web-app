@@ -2,6 +2,8 @@ import http from 'http';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import mongoose from 'mongoose';
 
 import authRoutes from './routes/auth.ts';
@@ -12,6 +14,9 @@ import uploadRoutes from './routes/upload.ts';
 import pushRoutes from './routes/push.ts';
 import { setupSocketServer } from './socket/index.ts';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 dotenv.config();
 
 const app = express();

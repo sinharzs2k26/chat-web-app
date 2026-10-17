@@ -23,8 +23,11 @@ import {
   Settings,
   Bell,
   BellOff,
+  X,
+  CornerUpLeft,
 } from 'lucide-react';
 import { GroupSettingsModal } from './GroupSettingsModal';
+import { MediaViewerModal } from './MediaViewerModal';
 import { formatDistanceToNow, format, isToday, isYesterday } from 'date-fns';
 import { API_URL } from '@/lib/config';
 
@@ -58,8 +61,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const [blockLoading, setBlockLoading] = useState(false);
   const [showDeleteConvConfirm, setShowDeleteConvConfirm] = useState(false);
   const [showGroupSettings, setShowGroupSettings] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const [mediaModalSrc, setMediaModalSrc] = useState<{ url: string; fileName?: string } | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textInputRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<any>(null);
@@ -144,7 +150,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     if (!socket) return;
 
     const handleNewMessage = (payload: { message: Message; tempId?: string }) => {
-      if (payload.message.conversationId === conversation._id) {
+      if (String(payload.message.conversationId) === String(conversation._id)) {
         const isFromMe =
           (typeof payload.message.senderId === 'object'
             ? payload.message.senderId._id || payload.message.senderId.id
@@ -165,6 +171,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               // Keep animate: false so already rendered bubble doesn't re-trigger animation
               copy[tempIdx] = {
                 ...payload.message,
+                replyTo: payload.message.replyTo || prev[tempIdx].replyTo,
                 animate: false,
               };
               return copy;
@@ -319,6 +326,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       mediaType: 'text',
       isEdited: false,
       isDeleted: false,
+      replyTo: replyingTo
+        ? {
+            _id: replyingTo._id,
+            content: replyingTo.content,
+            mediaType: replyingTo.mediaType,
+            fileName: replyingTo.fileName,
+            isDeleted: replyingTo.isDeleted,
+            senderId: replyingTo.senderId,
+          }
+        : null,
       readBy: [currentUserId],
       reactions: [],
       createdAt: new Date().toISOString(),
@@ -334,9 +351,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       content: inputText.trim(),
       mediaType: 'text',
       tempId,
+      replyToId: replyingTo?._id,
     });
 
     setInputText('');
+    setReplyingTo(null);
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     setIsTyping(false);
     socket.emit('typing:stop', { conversationId: conversation._id });
@@ -379,6 +398,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         fileSize: fileSize || file.size,
         isEdited: false,
         isDeleted: false,
+        replyTo: replyingTo
+          ? {
+              _id: replyingTo._id,
+              content: replyingTo.content,
+              mediaType: replyingTo.mediaType,
+              fileName: replyingTo.fileName,
+              isDeleted: replyingTo.isDeleted,
+              senderId: replyingTo.senderId,
+            }
+          : null,
         readBy: [currentUserId],
         reactions: [],
         createdAt: new Date().toISOString(),
@@ -396,7 +425,10 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         fileName: fileName || file.name,
         fileSize: fileSize || file.size,
         tempId,
+        replyToId: replyingTo?._id,
       });
+
+      setReplyingTo(null);
     } catch (err) {
       console.error('File upload failed:', err);
     } finally {
@@ -477,6 +509,13 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             onEdit={handleEditMessage}
             onDelete={handleDeleteMessage}
             onReact={handleReactMessage}
+            onReply={(replyMsg) => {
+              setReplyingTo(replyMsg);
+              setTimeout(() => textInputRef.current?.focus(), 50);
+            }}
+            onOpenMediaModal={(url, fileName) => {
+              setMediaModalSrc({ url, fileName });
+            }}
           />
         </React.Fragment>
       );
@@ -675,6 +714,41 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       ) : (
         /* Input Dock */
         <div className="p-3 border-t border-border bg-card/90 backdrop-blur-md">
+          {/* Replying banner */}
+          {replyingTo && (
+            <div className="max-w-4xl mx-auto mb-2 p-2 rounded-xl bg-muted/60 border border-border/80 flex items-center justify-between animate-pop-in text-xs select-none">
+              <div className="flex items-center gap-2 min-w-0 pr-2 border-l-2 border-primary pl-2">
+                <CornerUpLeft className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                <div className="min-w-0 truncate">
+                  <p className="font-semibold text-foreground truncate">
+                    Replying to{' '}
+                    <span className="text-primary font-bold">
+                      {typeof replyingTo.senderId === 'object'
+                        ? replyingTo.senderId.displayName || replyingTo.senderId.username
+                        : 'user'}
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {replyingTo.isDeleted
+                      ? 'Message was deleted'
+                      : replyingTo.mediaType !== 'text'
+                      ? `[${replyingTo.mediaType.toUpperCase()}] ${
+                          replyingTo.fileName || replyingTo.content
+                        }`
+                      : replyingTo.content}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReplyingTo(null)}
+                className="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer flex-shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           <form onSubmit={handleSendMessage} className="flex items-center gap-2 max-w-4xl mx-auto">
             {/* File Picker */}
             <input
@@ -699,8 +773,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
             {/* Text input */}
             <input
+              ref={textInputRef}
               type="text"
-              placeholder="Write a message..."
+              placeholder={replyingTo ? 'Write a reply...' : 'Write a message...'}
               value={inputText}
               onChange={handleInputChange}
               className="flex-1 bg-muted/70 hover:bg-muted focus:bg-background px-4 py-2.5 rounded-2xl text-sm border border-transparent focus:border-primary/40 focus:ring-2 focus:ring-primary/10 focus:outline-none transition-all placeholder:text-muted-foreground select-text"
@@ -801,6 +876,14 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           </div>
         </div>
       )}
+
+      {/* Fullscreen In-App Media Viewer Modal */}
+      <MediaViewerModal
+        isOpen={!!mediaModalSrc}
+        src={mediaModalSrc?.url || ''}
+        alt={mediaModalSrc?.fileName}
+        onClose={() => setMediaModalSrc(null)}
+      />
     </div>
   );
 };

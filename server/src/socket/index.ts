@@ -131,9 +131,10 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
         fileName?: string;
         fileSize?: number;
         tempId?: string;
+        replyToId?: string;
       }) => {
         try {
-          const { conversationId, content, mediaType = 'text', fileName, fileSize, tempId } = payload;
+          const { conversationId, content, mediaType = 'text', fileName, fileSize, tempId, replyToId } = payload;
 
           if (!conversationId || !content) return;
 
@@ -181,6 +182,13 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
           }
 
           // Persist message
+          const cleanReplyToId =
+            typeof replyToId === 'string' && replyToId.trim() ? replyToId.trim() : null;
+          const validReplyToObjId =
+            cleanReplyToId && mongoose.Types.ObjectId.isValid(cleanReplyToId)
+              ? new mongoose.Types.ObjectId(cleanReplyToId)
+              : null;
+
           const message = await Message.create({
             conversationId: convObjId,
             senderId: userObjId,
@@ -188,11 +196,19 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
             mediaType,
             fileName: fileName || null,
             fileSize: fileSize || null,
+            replyTo: validReplyToObjId,
             readBy: [userObjId],
             reactions: [],
           });
 
-          const populatedMessage = await message.populate('senderId', 'username displayName avatarUrl');
+          const populatedMessage = await Message.findById(message._id)
+            .populate('senderId', 'username displayName avatarUrl')
+            .populate({
+              path: 'replyTo',
+              select: 'content mediaType fileName isDeleted senderId',
+              populate: { path: 'senderId', select: 'username displayName avatarUrl' },
+            })
+            .lean();
 
           // Update conversation lastMessage
           conversation.lastMessage = {
@@ -215,7 +231,7 @@ export const setupSocketServer = (httpServer: HttpServer, clientUrl: string) => 
 
           // Emit to room
           io.to(`conversation:${conversationId}`).emit('message:new', {
-            message: populatedMessage,
+            message: populatedMessage || message,
             tempId,
           });
 

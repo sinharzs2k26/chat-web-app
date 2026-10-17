@@ -16,6 +16,7 @@ export interface IMessage extends Document {
   fileSize?: number;
   isEdited: boolean;
   isDeleted: boolean;
+  replyTo?: Types.ObjectId | IMessage;
   readBy: Types.ObjectId[];
   reactions: IReaction[];
   createdAt: Date;
@@ -69,6 +70,11 @@ const MessageSchema = new Schema<IMessage>(
     isDeleted: {
       type: Boolean,
       default: false,
+    },
+    replyTo: {
+      type: Schema.Types.ObjectId,
+      ref: 'Message',
+      default: null,
     },
     readBy: [
       {

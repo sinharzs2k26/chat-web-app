@@ -1,5 +1,6 @@
 import express from 'express';
 import mongoose from 'mongoose';
+import { User } from '../models/User.ts';
 import { Message } from '../models/Message.ts';
 import { Conversation } from '../models/Conversation.ts';
 import { authenticate } from '../middleware/auth.ts';
@@ -43,6 +44,11 @@ router.get('/:conversationId', authenticate, async (req: AuthRequest, res: Respo
     // Query messages in reverse chronological order for pagination, then reverse to chronological order for client display
     const messages = await Message.find(filter)
       .populate('senderId', 'username displayName avatarUrl')
+      .populate({
+        path: 'replyTo',
+        select: 'content mediaType fileName isDeleted senderId',
+        populate: { path: 'senderId', select: 'username displayName' },
+      })
       .sort({ createdAt: -1 })
       .limit(limit);
 
