@@ -226,11 +226,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     return (
       <div className="space-y-1.5">
         {/* Reply snippet if message is replying to another message */}
-        {message.replyTo && (
+        {message.replyTo && typeof message.replyTo === 'object' && (
           <div
             onClick={(e) => {
               e.stopPropagation();
-              if (message.replyTo?._id && onJumpToMessage) {
+              if (typeof message.replyTo === 'object' && message.replyTo?._id && onJumpToMessage) {
                 onJumpToMessage(message.replyTo._id);
               }
             }}
@@ -243,18 +243,18 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           >
             <p className="font-bold text-[11px] text-primary truncate flex items-center gap-1">
               <CornerUpLeft className="w-3 h-3 inline" />
-              {typeof message.replyTo.senderId === 'object'
+              {typeof message.replyTo.senderId === 'object' && message.replyTo.senderId !== null
                 ? message.replyTo.senderId.displayName || message.replyTo.senderId.username
                 : 'Someone'}
             </p>
             <p className="line-clamp-2 text-[11px] opacity-85 mt-0.5">
               {message.replyTo.isDeleted
                 ? 'Message was deleted'
-                : message.replyTo.mediaType !== 'text'
+                : message.replyTo.mediaType && message.replyTo.mediaType !== 'text'
                 ? `[${message.replyTo.mediaType.toUpperCase()}] ${
-                    message.replyTo.fileName || message.replyTo.content
+                    message.replyTo.fileName || message.replyTo.content || ''
                   }`
-                : message.replyTo.content}
+                : message.replyTo.content || ''}
             </p>
           </div>
         )}

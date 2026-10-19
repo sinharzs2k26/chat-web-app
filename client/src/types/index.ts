@@ -55,7 +55,7 @@ export interface Message {
     fileName?: string;
     isDeleted?: boolean;
     senderId?: User | string;
-  } | null;
+  } | string | null;
   readBy: string[];
   reactions?: Reaction[];
   createdAt: string;

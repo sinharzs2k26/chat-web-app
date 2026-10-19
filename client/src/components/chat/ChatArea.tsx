@@ -748,11 +748,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   <p className="text-[11px] text-muted-foreground truncate">
                     {replyingTo.isDeleted
                       ? 'Message was deleted'
-                      : replyingTo.mediaType !== 'text'
+                      : replyingTo.mediaType && replyingTo.mediaType !== 'text'
                       ? `[${replyingTo.mediaType.toUpperCase()}] ${
-                          replyingTo.fileName || replyingTo.content
+                          replyingTo.fileName || replyingTo.content || ''
                         }`
-                      : replyingTo.content}
+                      : replyingTo.content || ''}
                   </p>
                 </div>
               </div>
