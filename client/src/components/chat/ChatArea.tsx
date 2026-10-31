@@ -541,9 +541,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-background relative overflow-hidden select-none w-full safe-bottom">
+    <div className="flex flex-col h-full bg-background relative overflow-hidden select-none w-full">
       {/* Top Chat Header */}
-      <div className="px-4 py-3 border-b border-border bg-card/70 backdrop-blur-md flex items-center justify-between z-10 shadow-2xs safe-top">
+      <div className="px-4 py-3 border-b border-border bg-card/70 backdrop-blur-md flex items-center justify-between z-10 shadow-2xs">
         <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onBackMobile}

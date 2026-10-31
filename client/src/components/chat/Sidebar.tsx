@@ -132,9 +132,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-card border-r border-border select-none w-full relative safe-bottom">
+    <div className="flex flex-col h-full bg-card border-r border-border select-none w-full relative">
       {/* Header: Avatar only shows avatar (NO username in icon button) */}
-      <div className="px-4 py-3.5 border-b border-border flex items-center justify-between bg-card/60 backdrop-blur-md safe-top">
+      <div className="px-4 py-3.5 border-b border-border flex items-center justify-between bg-card/60 backdrop-blur-md">
         <div
           onClick={onOpenProfile}
           title="Edit Profile"
