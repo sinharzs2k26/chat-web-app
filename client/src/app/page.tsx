@@ -10,7 +10,7 @@ export default function Home() {
 
   if (isLoading) {
     return (
-      <div className="h-screen h-[100dvh] w-screen flex items-center justify-center bg-background">
+      <div className="h-screen w-screen flex items-center justify-center bg-background">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
