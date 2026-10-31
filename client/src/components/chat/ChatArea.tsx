@@ -173,6 +173,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               // Keep animate: false so already rendered bubble doesn't re-trigger animation
               copy[tempIdx] = {
                 ...payload.message,
+                replyTo: payload.message.replyTo || prev[tempIdx].replyTo,
                 animate: false,
               };
               return copy;
