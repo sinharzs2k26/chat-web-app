@@ -189,7 +189,7 @@ export const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-background">
+    <div className="flex h-screen h-[100dvh] w-screen overflow-hidden bg-background">
       {/* Sidebar Panel */}
       <div
         className={`w-full md:w-80 lg:w-[390px] flex-shrink-0 h-full transition-all duration-200 ${
